@@ -6,6 +6,7 @@ import emailjs from 'https://esm.sh/@emailjs/browser@4';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 import { PAGE_META, SITE_URL, FAQS } from './seo.js';
+import { COUNTRIES, DEFAULT_COUNTRY, postCountry, postSlug, findPostBySlug } from './postSlug.js';
 import { Crown, Menu, X, Award, BookOpenCheck, Users, Trophy, Globe, BarChart3, CheckCircle2, ArrowRight, ArrowLeft, Facebook, Twitter, Instagram, Youtube, MessageCircle, ChevronDown, ChevronLeft, ChevronRight, CalendarDays, Clock, CalendarCheck, ClipboardList, PenLine, RefreshCw, ScanSearch, Lightbulb, GraduationCap, Medal, Swords, Trash2, Edit, Brain, Target } from 'lucide-react';
 
 
@@ -40,26 +41,6 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 // --- Utility Functions ---
-const createSlug = (text) => {
-    if (!text) return '';
-    return text
-        .toString()
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, '-')        // Replace spaces with -
-        .replace(/[^\w\-]+/g, '')    // Remove all non-word chars
-        .replace(/\-\-+/g, '-');     // Replace multiple - with single -
-};
-
-// Blog post URL slug, e.g. smart-kid-of-the-month-from-usa-{month}-{year}-{studentName}
-const postSlug = (post) => {
-    const nameSlug = createSlug(post.studentName);
-    if (post.month && post.year) {
-        return `smart-kid-of-the-month-from-usa-${createSlug(post.month)}-${createSlug(post.year)}-${nameSlug}`;
-    }
-    return nameSlug;
-};
-
 const pathFor = (page, data) => {
     if (page === 'blog-detail' && data) return `/blog/${postSlug(data)}`;
     return PAGE_META[page]?.path || '/';
@@ -377,16 +358,17 @@ const BlogDetailPage = ({ slug, navigate }) => {
                 const q = query(collection(db, "posts"));
                 const querySnapshot = await getDocs(q);
                 
-                const foundPost = querySnapshot.docs
-                    .map(doc => ({ id: doc.id, ...doc.data() }))
-                    .find(p => postSlug(p) === slug);
+                const foundPost = findPostBySlug(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })), slug);
 
                 if (foundPost) {
                     setPost(foundPost);
+                    // An older link may have the wrong country: show the correct one in the address bar.
+                    const path = pathFor('blog-detail', foundPost);
+                    if (postSlug(foundPost) !== slug) window.history.replaceState({}, '', path);
                     applyMeta({
                         title: `${foundPost.title || 'Smart Kid of the Month'} | Radiance Chess Academy`,
                         description: (foundPost.summary || PAGE_META.blog.description).slice(0, 160),
-                        path: `/blog/${slug}`,
+                        path,
                     });
                 } else {
                     setError(true);
@@ -496,7 +478,7 @@ const HomePage = ({ view, navigate }) => {
                         Unlock Your Child's <span className="text-amber-400 hover:text-amber-300 transition-colors duration-300">Genius</span> with Chess
                     </h1>
                     <p className="mt-6 text-lg md:text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-                        Join our fun & interactive online classes for kids aged 5-16. Our FIDE-rated coaches are here to guide your child from their first move to checkmate.
+                        Join our fun & interactive online classes for kids aged 5-15. Our FIDE-rated coaches are here to guide your child from their first move to checkmate.
                     </p>
                     <div className="mt-10">
                         <AppLink to="book-free-trial" navigate={navigate} className="cta-button bg-amber-500 hover:bg-amber-400 text-gray-900 font-bold py-4 px-8 sm:px-10 rounded-lg text-lg transition-all duration-200 inline-block hover:shadow-lg hover:shadow-amber-500/50 hover:-translate-y-1">
@@ -871,7 +853,7 @@ const TrialFields = ({ isLoading, submitLabel, compact = false }) => (
         <PhoneField />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <input name="childName" type="text" placeholder="Child's Name" aria-label="Child's Name" autoComplete="off" required className={trialInputClass} />
-            <input name="childAge" type="number" inputMode="numeric" placeholder="Child's Age (5-16)" aria-label="Child's Age" required min="5" max="16" className={trialInputClass} />
+            <input name="childAge" type="number" inputMode="numeric" placeholder="Child's Age (5-15)" aria-label="Child's Age" required min="5" max="15" className={trialInputClass} />
         </div>
         <select name="chessExperience" aria-label="Chess Experience Level" required defaultValue="" className={trialInputClass}>
             <option value="" disabled>Chess Experience Level</option>
@@ -1025,7 +1007,7 @@ const BookTrialPage = ({ navigate }) => (
 const PROGRAM_STRUCTURE = [
     { icon: CalendarDays, title: 'Two Live Classes Every Week', text: 'Interactive online classes on Zoom, led by experienced coaches.' },
     { icon: Clock, title: '45 Minutes Per Class', text: 'Long enough to learn something new, short enough to stay focused.' },
-    { icon: CalendarCheck, title: '8–9 Classes a Month', text: 'Regular, steady practice that keeps progress moving.' },
+    { icon: CalendarCheck, title: '8–10 Classes a Month', text: 'Regular, steady practice that keeps progress moving.' },
     { icon: Users, title: '3–5 Kids Per Class', text: 'Small groups of the same level and age, so every child gets attention.' },
 ];
 
@@ -1040,12 +1022,14 @@ const OTHER_SERVICES = [
 ];
 
 const LEVELS = [
-    { name: 'Beginner', text: 'How the pieces move, the rules, basic checkmates and good habits at the board.' },
-    { name: 'Advanced Beginner', text: 'First tactics such as forks and pins, opening principles and keeping pieces safe.' },
-    { name: 'Intermediate 1', text: 'Combining tactics, essential endgames and making simple plans.' },
-    { name: 'Intermediate 2', text: 'Positional ideas, pawn structures and building an opening repertoire.' },
-    { name: 'Advanced 1', text: 'Deeper calculation, complex endgames and preparing for tournaments.' },
-    { name: 'Advanced 2', text: 'Advanced strategy, in-depth game analysis and competing in rated events.' },
+    { name: 'Absolute Beginner', text: 'How the pieces move, the rules and good habits at the board.' },
+    { name: 'Mid Beginner', text: 'Basic checkmates, winning pieces safely and playing full games.' },
+    { name: 'Advanced Beginner', text: 'First tactics such as forks and pins, and opening principles.' },
+    { name: 'Intermediate', text: 'Combining tactics, essential endgames and making simple plans.' },
+    { name: 'Advanced Intermediate 1', text: 'Positional ideas, pawn structures and building an opening repertoire.' },
+    { name: 'Advanced Intermediate 2', text: 'Deeper calculation, complex endgames and preparing for tournaments.' },
+    { name: 'Junior Master', text: 'Advanced strategy, in-depth game analysis and rated events.' },
+    { name: 'Master', text: 'Our highest training level, with personal opening preparation and regular tournament play.' },
 ];
 
 const SectionIntro = ({ eyebrow, title, text }) => (
@@ -1089,7 +1073,7 @@ const ServicesPage = ({ navigate }) => {
                                 Online Chess Classes <span className="text-amber-400">for Growing Minds</span>
                             </h1>
                             <p className="mt-5 text-base sm:text-lg text-gray-300 leading-relaxed">
-                                Live, level-based chess classes for kids aged 5 to 16 that build focus, confidence and clear thinking, all from home.
+                                Live, level-based chess classes for kids aged 5 to 15 that build focus, confidence and clear thinking, all from home.
                             </p>
                             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
                                 <AppLink to="book-free-trial" navigate={navigate} className="cta-button inline-flex items-center justify-center bg-amber-500 hover:bg-amber-400 text-gray-900 font-bold py-3 px-6 rounded-lg transition-all duration-200 hover:shadow-lg hover:shadow-amber-500/50">
@@ -1100,7 +1084,7 @@ const ServicesPage = ({ navigate }) => {
                                 </a>
                             </div>
                             <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 justify-center lg:justify-start text-sm text-gray-300">
-                                {['Ages 5 to 16', 'Live online classes', 'Level-based groups'].map((item) => (
+                                {['Ages 5 to 15', 'Live online classes', 'Level-based groups'].map((item) => (
                                     <li key={item} className="flex items-center"><CheckCircle2 className="h-4 w-4 mr-1.5 text-green-400" />{item}</li>
                                 ))}
                             </ul>
@@ -1170,8 +1154,8 @@ const ServicesPage = ({ navigate }) => {
             <AnimatedSection>
                 <section id="levels" className="py-8 md:py-12">
                     <div className={panel}>
-                        <SectionIntro eyebrow="A level for every child" title="Our 6-Level Learning Path" text="Every level includes two live group classes a week (8–9 classes a month). The free trial tells us where your child should start." />
-                        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+                        <SectionIntro eyebrow="A level for every child" title="Our 8-Level Learning Path" text="Every level includes two live group classes a week (8–10 classes a month). The free trial tells us where your child should start." />
+                        <ol className="grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-6">
                             {LEVELS.map(({ name, text }, i) => (
                                 <li key={name} className={`${card} flex gap-4`}>
                                     <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-amber-500 text-lg font-extrabold text-gray-900">{String(i + 1).padStart(2, '0')}</span>
@@ -1701,6 +1685,7 @@ const AdminPage = () => {
             title: `Smart Kid of the Month - ${formData.get('month')} ${formData.get('year')}`,
             summary: formData.get('summary'),
             studentName: formData.get('studentName'),
+            country: formData.get('country').trim(),
             studentImageUrl: imageUrl, // Uses new URL or old URL
             studentBio: formData.get('studentBio'),
             parentFeedback: formData.get('parentFeedback'),
@@ -1813,6 +1798,13 @@ const AdminPage = () => {
                                  </div>
                                  <textarea name="summary" defaultValue={editingPost?.summary} placeholder="Short Summary for the blog grid" required rows="3" className="w-full bg-gray-700 border border-gray-600 rounded-md p-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
                                  <input name="studentName" defaultValue={editingPost?.studentName} type="text" placeholder="Student's Name (e.g., Aarav S.)" required className="w-full bg-gray-700 border border-gray-600 rounded-md p-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                                 <div>
+                                     <label htmlFor="post-country" className="block text-sm font-medium text-gray-300 mb-2">Student's Country (used in the blog link)</label>
+                                     <input id="post-country" name="country" list="post-country-options" defaultValue={editingPost ? postCountry(editingPost) : DEFAULT_COUNTRY} type="text" placeholder="e.g., USA, Singapore" required pattern=".*[A-Za-z].*" title="Enter the country name in English" className="w-full bg-gray-700 border border-gray-600 rounded-md p-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                                     <datalist id="post-country-options">
+                                         {COUNTRIES.map((name) => <option key={name} value={name} />)}
+                                     </datalist>
+                                 </div>
                                  <div>
                                       <label className="text-sm font-medium text-gray-300 mb-2 block">
                                           {editingPost ? "Update Student's Photo (Optional)" : "Student's Photo *"}

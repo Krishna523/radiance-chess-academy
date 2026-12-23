@@ -10,20 +10,20 @@ export const PAGE_META = {
     home: {
         path: '/',
         file: 'index.html',
-        title: 'Radiance Chess Academy | Online Chess Classes for Kids (5-16)',
-        description: 'Join Radiance Chess Academy for fun and interactive online chess classes. Our FIDE-rated coaches help kids aged 5-16 master the game. Book a free trial class today!',
+        title: 'Radiance Chess Academy | Online Chess Classes for Kids (5-15)',
+        description: 'Join Radiance Chess Academy for fun and interactive online chess classes. Our FIDE-rated coaches help kids aged 5-15 master the game. Book a free trial class today!',
     },
     'book-free-trial': {
         path: '/book-free-trial',
         file: 'book-free-trial.html',
         title: 'Book a FREE Chess Trial Class for Kids | Radiance Chess Academy',
-        description: 'Book a free, no-obligation 1-on-1 online chess trial class with a senior FIDE-rated coach. Get a performance assessment for your child (ages 5-16) and pick a time that suits you.',
+        description: 'Book a free, no-obligation 1-on-1 online chess trial class with a senior FIDE-rated coach. Get a performance assessment for your child (ages 5-15) and pick a time that suits you.',
     },
     services: {
         path: '/services',
         file: 'services.html',
         title: 'Chess Classes & Services for Kids | Radiance Chess Academy',
-        description: 'Live online chess classes for kids aged 5-16: two 45-minute classes a week in small groups of 3-5, weekend practice, progress reports and a 6-level path from Beginner to Advanced.',
+        description: 'Live online chess classes for kids aged 5-15: two 45-minute classes a week in small groups of 3-5, weekend practice, progress reports and a 8-level path from Absolute Beginner to Master.',
     },
     faq: {
         path: '/faq',
@@ -66,7 +66,7 @@ export const PAGE_META = {
 export const FAQS = [
     {
         q: 'What is the right age for a child to start learning chess?',
-        a: "The ideal age to start learning chess is typically between 5 and 7 years old. However, we have programs tailored for children up to 16 years. It's never too late to start!",
+        a: "The ideal age to start learning chess is typically between 5 and 7 years old. However, we have programs tailored for children up to 15 years. It's never too late to start!",
     },
     {
         q: 'How does the free trial class work?',
